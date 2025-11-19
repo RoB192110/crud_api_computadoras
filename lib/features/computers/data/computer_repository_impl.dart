@@ -1,23 +1,35 @@
-// lib/features/computers/data/computer_repository_impl.dart
 import '../domain/computer.dart';
+import '../domain/category.dart';
 import '../domain/computer_repository.dart';
 import 'computer_remote_data_source.dart';
 
 class ComputerRepositoryImpl implements ComputerRepository {
   final ComputerRemoteDataSource remoteDataSource;
 
-  ComputerRepositoryImpl(this.remoteDataSource);
+  ComputerRepositoryImpl({required this.remoteDataSource});
 
   @override
-  Future<List<Computer>> getAll() => remoteDataSource.getAll();
+  Future<List<Computer>> getComputers() {
+    return remoteDataSource.getAllComputers();
+  }
 
   @override
-  Future<Computer> create(Computer computer) =>
-      remoteDataSource.create(computer);
+  Future<Computer> addComputer(Computer computer) {
+    return remoteDataSource.createComputer(computer);
+  }
 
   @override
-  Future<void> update(Computer computer) => remoteDataSource.update(computer);
+  Future<void> updateComputer(Computer computer) {
+    return remoteDataSource.updateComputer(computer);
+  }
 
   @override
-  Future<void> delete(String id) => remoteDataSource.delete(id);
+  Future<void> deleteComputer(String id) {
+    return remoteDataSource.deleteComputer(id);
+  }
+
+  @override
+  Future<List<Category>> getCategories() {
+    return remoteDataSource.getCategories();
+  }
 }

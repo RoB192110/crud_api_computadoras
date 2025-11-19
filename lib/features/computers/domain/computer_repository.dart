@@ -1,9 +1,10 @@
-// lib/features/computers/domain/computer_repository.dart
 import 'computer.dart';
+import 'category.dart';
 
 abstract class ComputerRepository {
-  Future<List<Computer>> getAll();
-  Future<Computer> create(Computer computer);
-  Future<void> update(Computer computer);
-  Future<void> delete(String id);
+  Future<List<Computer>> getComputers();
+  Future<Computer> addComputer(Computer computer);
+  Future<void> updateComputer(Computer computer);
+  Future<void> deleteComputer(String id);
+  Future<List<Category>> getCategories();
 }

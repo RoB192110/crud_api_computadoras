@@ -1,7 +1,7 @@
-// lib/features/computers/presentation/state/computer_notifier.dart
 import 'package:flutter/foundation.dart';
 
-import '../../domain/computer.dart';
+import '../../domain/computer.dart' as domain;
+import '../../domain/category.dart' as model;
 import '../../domain/computer_repository.dart';
 
 class ComputerNotifier extends ChangeNotifier {
@@ -9,73 +9,122 @@ class ComputerNotifier extends ChangeNotifier {
 
   ComputerNotifier({required this.repository});
 
-  List<Computer> _computers = [];
+  // ====== estado interno ======
+  List<domain.Computer> _computers = [];
+  List<model.Category> _categories = [];
+  String? _selectedCategoryId;
+
   bool _isLoading = false;
   String? _errorMessage;
 
-  List<Computer> get computers => _computers;
+  // ====== getters públicos ======
+  List<domain.Computer> get computers {
+    // Si no hay filtro, devolvemos todo
+    if (_selectedCategoryId == null) return _computers;
+
+    // Si hay filtro, solo las de esa categoría
+    return _computers
+        .where((c) => c.categoriaId == _selectedCategoryId)
+        .toList();
+  }
+
+  List<model.Category> get categories => _categories;
+
+  String? get selectedCategoryId => _selectedCategoryId;
+
   bool get isLoading => _isLoading;
+
   String? get errorMessage => _errorMessage;
 
+  // Cambiar categoría seleccionada para el filtro
+  void setSelectedCategoryId(String? id) {
+    _selectedCategoryId = id;
+    notifyListeners();
+  }
+
+  // ====== carga de datos ======
   Future<void> loadComputers() async {
-    _setLoading(true);
+    _isLoading = true;
+    _errorMessage = null;
+    notifyListeners();
+
     try {
-      _computers = await repository.getAll();
-      _errorMessage = null;
+      _computers = await repository.getComputers();
     } catch (e) {
-      _errorMessage = 'Error cargando datos: $e';
+      _errorMessage = 'Error al cargar computadoras: $e';
     } finally {
-      _setLoading(false);
+      _isLoading = false;
+      notifyListeners();
     }
   }
 
-  Future<void> addComputer(Computer computer) async {
-    _setLoading(true);
+  Future<void> loadCategories() async {
     try {
-      final created = await repository.create(computer);
-      _computers.add(created);
-      _errorMessage = null;
+      _categories = await repository.getCategories();
       notifyListeners();
     } catch (e) {
-      _errorMessage = 'Error creando computadora: $e';
-    } finally {
-      _setLoading(false);
+      // No rompemos la app si falla, solo guardamos el error
+      _errorMessage ??= 'Error al cargar categorías: $e';
+      notifyListeners();
     }
   }
 
-  Future<void> updateComputer(Computer computer) async {
-    _setLoading(true);
+  // ====== CRUD COMPUTERS ======
+  Future<void> addComputer(domain.Computer computer) async {
+    _isLoading = true;
+    _errorMessage = null;
+    notifyListeners();
+
     try {
-      await repository.update(computer);
+      await repository.addComputer(computer);
+      // Volvemos a cargar la lista para reflejar cambios
+      await loadComputers();
+    } catch (e) {
+      _errorMessage = 'Error al crear computadora: $e';
+      _isLoading = false;
+      notifyListeners();
+    }
+  }
+
+  Future<void> updateComputer(domain.Computer computer) async {
+    _isLoading = true;
+    _errorMessage = null;
+    notifyListeners();
+
+    try {
+      await repository.updateComputer(computer);
+
       final index = _computers.indexWhere((c) => c.id == computer.id);
       if (index != -1) {
         _computers[index] = computer;
       }
-      _errorMessage = null;
-      notifyListeners();
     } catch (e) {
-      _errorMessage = 'Error actualizando computadora: $e';
+      _errorMessage = 'Error al actualizar computadora: $e';
     } finally {
-      _setLoading(false);
+      _isLoading = false;
+      notifyListeners();
     }
   }
 
   Future<void> deleteComputer(String id) async {
-    _setLoading(true);
+    _isLoading = true;
+    _errorMessage = null;
+    notifyListeners();
+
     try {
-      await repository.delete(id);
+      await repository.deleteComputer(id);
       _computers.removeWhere((c) => c.id == id);
-      _errorMessage = null;
-      notifyListeners();
     } catch (e) {
-      _errorMessage = 'Error eliminando computadora: $e';
+      _errorMessage = 'Error al eliminar computadora: $e';
     } finally {
-      _setLoading(false);
+      _isLoading = false;
+      notifyListeners();
     }
   }
 
-  void _setLoading(bool value) {
-    _isLoading = value;
+  // ====== filtro por categoría ======
+  void setSelectedCategory(String? categoryId) {
+    _selectedCategoryId = categoryId;
     notifyListeners();
   }
 }
